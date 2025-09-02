@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음악 수업 도우미 | Music Teacher Toolkit</title>
+<meta name="description" content="고등학교 음악수업을 위한 튜너, 메트로놈, 청음퀴즈, 리듬 트레이너, 가상피아노, 스케일/코드 도우미, 녹음 기능">
+<meta name="theme-color" content="#0ea5e9">
+<style>
+  :root{
+    --bg:#0b1220; --panel:#0f172a; --card:#111827; --fg:#e5e7eb; --muted:#9aa4b2;
+    --brand:#0ea5e9; --accent:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    --ring: rgba(14,165,233,.35); --shadow: 0 10px 30px rgba(0,0,0,.25);
+    --radius:16px;
+  }
+  :root.light{ --bg:#f7fafc; --panel:#ffffff; --card:#ffffff; --fg:#0b1220; --muted:#5b6b82; --ring: rgba(14,165,233,.4); --shadow:0 10px 24px rgba(2,6,23,.08); }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--fg); background:
+      radial-gradient(1100px 600px at 10% -10%, #1f3b6f55, transparent),
+      radial-gradient(900px 600px at 100% 0%, #0ea5e933, transparent),
+      var(--bg);
+    font:16px/1.55 system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", Arial, sans-serif;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+  a{color:var(--brand); text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{
+    position:sticky; top:0; z-index:50;
+    background:color-mix(in oklab, var(--panel) 82%, transparent);
+    border-bottom:1px solid color-mix(in oklab, var(--fg) 12%, transparent);
+    backdrop-filter:saturate(160%) blur(10px);
+  }
+  .container{max-width:1200px; margin:0 auto; padding:18px 24px}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800}
+  .logo{width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg, var(--brand), #22d3ee); box-shadow:0 4px 14px var(--ring)}
+  .toolbar{margin-left:auto; display:flex; gap:8px; align-items:center}
+  .btn{appearance:none; border:1px solid color-mix(in oklab, var(--fg) 12%, transparent); background:linear-gradient(180deg, color-mix(in oklab, var(--panel) 75%, #0000), var(--card)); color:var(--fg);
+       padding:10px 14px; border-radius:12px; box-shadow:var(--shadow); cursor:pointer; transition:transform .12s ease, background .2s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.small{padding:8px 10px; font-size:.9rem}
+  select.btn{padding-right:34px}
+  .grid{display:grid; gap:14px}
+  .cols-2{grid-template-columns:1.2fr .8fr}
+  .cols-3{grid-template-columns:repeat(3, 1fr)}
+  @media (max-width: 1050px){ .cols-2,.cols-3{grid-template-columns:1fr} }
+  .card{background:linear-gradient(180deg, color-mix(in oklab, var(--panel) 80%, #0000), var(--card));
+        border:1px solid color-mix(in oklab, var(--fg) 12%, transparent); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px}
+  .badge{display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid var(--ring); background:color-mix(in oklab, var(--brand) 20%, #0000); font-size:.76rem; color:var(--fg)}
+  h1{font-size:clamp(1.6rem, 3.5vw, 2.4rem); margin:0}
+  h2{margin:.4rem 0 10px; font-size:1.3rem}
+  .muted{color:var(--muted)}
+  input[type="text"], input[type="number"], input[type="range"], input[type="date"], textarea, select{
+    width:100%; padding:10px 12px; border-radius:10px; outline:none; color:var(--fg);
+    border:1px solid color-mix(in oklab, var(--fg) 12%, transparent); background:var(--panel)
+  }
+  textarea{min-height:90px; resize:vertical}
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+  .tab{padding:10px 12px; border-radius:12px; border:1px solid color-mix(in oklab, var(--fg) 12%, transparent); cursor:pointer; background:var(--panel)}
+  .tab.active{outline:2px solid var(--ring)}
+  .pane{display:none}
+  .pane.active{display:block}
+  .meter{height:10px; border-radius:999px; background:color-mix(in oklab, var(--fg) 10%, transparent); overflow:hidden}
+  .meter > i{display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--brand), #22d3ee)}
+  .piano{position:relative; user-select:none; display:flex; height:180px}
+  .key{flex:1; border:1px solid #0006; background:#eee; position:relative; border-radius:0 0 8px 8px}
+  .key.black{width:60%; background:#111; height:60%; position:absolute; right:-30%; z-index:2; border:1px solid #000}
+  .key.active{background:#cfe9ff}
+  .key.black.active{background:#444}
+  .kpi{display:flex; gap:12px; flex-wrap:wrap}
+  .kpi .box{flex:1 1 180px; text-align:center; padding:14px; border-radius:12px; border:1px solid color-mix(in oklab, var(--fg) 12%, transparent)}
+  .big{font-size:1.4rem; font-weight:800}
+  footer{color:var(--muted); text-align:center; margin:24px 0}
+  @media print{ header,.tabs,#themeBtn {display:none !important} .card{box-shadow:none; border:1px solid #888} body{background:#fff; color:#111} }
+</style>
+</head>
+<body>
+<header>
+  <div class="container row">
+    <div class="brand"><div class="logo" aria-hidden="true"></div><div>음악 수업 도우미</div></div>
+    <div class="toolbar">
+      <button id="themeBtn" class="btn small">다크/라이트</button>
+      <button id="printBtn" class="btn small">수업자료 인쇄</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="card">
+    <div class="row" style="align-items:flex-start; gap:18px">
+      <div style="flex:1 1 520px">
+        <h1>고등학교 음악 수업 올인원 툴킷</h1>
+        <p class="muted">튜너 · 메트로놈 · 청음 퀴즈 · 리듬 박수 트레이너 · 가상 피아노 · 스케일/코드 도우미 · 녹음 · 수업메모</p>
+        <div class="kpi">
+          <div class="box"><div class="big" id="kpiTempo">120</div><div class="muted">현재 템포(BPM)</div></div>
+          <div class="box"><div class="big" id="kpiA4">440 Hz</div><div class="muted">튜너 기준음</div></div>
+          <div class="box"><div class="big" id="kpiScore">0/0</div><div class="muted">청음 정답률</div></div>
+        </div>
+      </div>
+      <div style="flex:1 1 420px">
+        <div class="meter" title="입력 레벨(마이크)"><i id="inLevel"></i></div>
+        <small class="muted">마이크 허용 후 리듬 트레이너·튜너·녹음 사용 가능</small>
+      </div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="tuner">튜너</button>
+      <button class="tab" data-tab="metro">메트로놈</button>
+      <button class="tab" data-tab="ear">청음 퀴즈</button>
+      <button class="tab" data-tab="rhythm">리듬 트레이너</button>
+      <button class="tab" data-tab="piano">가상 피아노</button>
+      <button class="tab" data-tab="theory">스케일·코드</button>
+      <button class="tab" data-tab="record">녹음</button>
+      <button class="tab" data-tab="notes">수업메모</button>
+    </div>
+  </section>
+
+  <!-- ===== TUNER ===== -->
+  <section class="card pane active" id="pane-tuner">
+    <h2>튜너(자동 음정 인식 · 오토코릴레이션)</h2>
+    <div class="grid cols-2">
+      <div>
+        <div class="row">
+          <button id="tunerStart" class="btn">마이크 시작</button>
+          <button id="tunerStop" class="btn">중지</button>
+          <label class="btn" style="display:inline-flex; gap:8px; align-items:center">
+            A4 기준
+            <input id="a4" type="number" value="440" min="400" max="466" step="1" style="width:90px">
+          </label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="box" style="flex:1">
+            <div class="big" id="noteName">—</div><div class="muted">추정 음이름</div>
+          </div>
+          <div class="box" style="flex:1">
+            <div class="big" id="freqHz">—</div><div class="muted">주파수(Hz)</div>
+          </div>
+          <div class="box" style="flex:1">
+            <div class="big" id="cents">—</div><div class="muted">센트 편차</div>
+          </div>
+        </div>
+        <div class="meter" style="margin-top:12px"><i id="tuneBar"></i></div>
+      </div>
+      <div>
+        <p class="muted">오토코릴레이션 기반 피치 검출로 보컬·관현악·기타의 기본 주파수를 추적합니다. 소음 환경에서는 정확도가 낮아질 수 있습니다</p>
+        <ul>
+          <li>마이크를 켠 뒤 일정한 음을 내보세요</li>
+          <li>A4 기준(예: 442Hz) 변경 가능</li>
+          <li>센트가 0에 가까울수록 정확한 음정</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== METRONOME ===== -->
+  <section class="card pane" id="pane-metro">
+    <h2>메트로놈(강세·세분화·탭 템포)</h2>
+    <div class="grid cols-2">
+      <div>
+        <div class="row">
+          <button id="metroStart" class="btn">시작</button>
+          <button id="metroStop" class="btn">정지</button>
+          <button id="tap" class="btn">탭 템포</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label style="flex:1">BPM <input id="bpm" type="range" min="30" max="240" value="120"></label>
+          <label class="btn">박자
+            <select id="beats" class="btn">
+              <option>2</option><option selected>4</option><option>3</option><option>5</option><option>6</option><option>7</option><option>9</option><option>12</option>
+            </select>
+          </label>
+          <label class="btn">세분화
+            <select id="subdiv" class="btn">
+              <option value="1">♩</option>
+              <option value="2">♪(8분)</option>
+              <option value="3">3연음</option>
+              <option value="4">16분</option>
+            </select>
+          </label>
+        </div>
+        <div class="meter" style="margin-top:12px"><i id="metroBar"></i></div>
+        <small class="muted">강박은 높은 소리, 나머지는 낮은 소리로 클릭합니다</small>
+      </div>
+      <div>
+        <p class="muted">활용 아이디어</p>
+        <ul>
+          <li>합주 전 공통 템포 정렬</li>
+          <li>리듬 딕테이션: 메트로놈 위에 8분·3연음·16분을 말로 카운트</li>
+          <li>탭 템포: 학생 연주 템포를 두드려 추정</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EAR TRAINING ===== -->
+  <section class="card pane" id="pane-ear">
+    <h2>청음 퀴즈(간격/코드/스케일)</h2>
+    <div class="grid cols-2">
+      <div>
+        <div class="row">
+          <label class="btn">모드
+            <select id="earMode" class="btn">
+              <option value="interval">간격</option>
+              <option value="chord">코드</option>
+              <option value="scale">스케일</option>
+            </select>
+          </label>
+          <label class="btn">난도
+            <select id="earLevel" class="btn">
+              <option value="easy">기초</option>
+              <option value="norm" selected>보통</option>
+              <option value="hard">어려움</option>
+            </select>
+          </label>
+          <button id="earPlay" class="btn">문제 재생</button>
+          <button id="earReveal" class="btn">정답 보기</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <input id="earAnswer" type="text" placeholder="예: 장3도 / C maj / 도리안">
+          <button id="earCheck" class="btn">정답 확인</button>
+        </div>
+        <p id="earResult" class="muted">정답률이 여기에 표시됩니다</p>
+      </div>
+      <div>
+        <p class="muted">수업 팁</p>
+        <ul>
+          <li>간격: 장/단 2·3도, 완전 4·5도부터 훈련</li>
+          <li>코드: 장삼화음 → 단삼화음 → 감/증 → 7화음</li>
+          <li>스케일: 장/단 자연 → 화성/가락 → 교회선법</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== RHYTHM TRAINER ===== -->
+  <section class="card pane" id="pane-rhythm">
+    <h2>리듬 박수 트레이너(마이크 박수 인식)</h2>
+    <div class="grid cols-2">
+      <div>
+        <div class="row">
+          <button id="ryStart" class="btn">시작</button>
+          <button id="ryStop" class="btn">정지</button>
+          <label class="btn">패턴
+            <select id="ryPattern" class="btn">
+              <option value="q q q q">4/4: ♩ ♩ ♩ ♩</option>
+              <option value="e e e e e e e e">4/4: ♪×8</option>
+              <option value="q e e q e e">4/4: 싱코페이션</option>
+              <option value="t t t t">3연음×4</option>
+              <option value="s s s s s s s s s s s s s s s s">16분×16</option>
+            </select>
+          </label>
+          <label class="btn">BPM <input id="ryBpm" type="number" value="80" min="40" max="200" step="1" style="width:90px"></label>
+        </div>
+        <p class="muted">화면 하단 타임라인에 이상적인 박수 타이밍과 실제 박수 감지 시점이 표시됩니다(±60ms 윈도우 내 성공)</p>
+        <canvas id="ryCanvas" width="900" height="140" style="width:100%; background:rgba(255,255,255,.02); border:1px solid color-mix(in oklab, var(--fg) 12%, transparent); border-radius:12px"></canvas>
+        <p id="ryScore" class="muted">정확도: —</p>
+      </div>
+      <div>
+        <ul>
+          <li>시작을 누르고 박자에 맞춰 **박수**를 치세요</li>
+          <li>정확도는 타이밍 오차로 평가합니다</li>
+          <li>소음이 심하면 정확도가 떨어질 수 있습니다</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PIANO ===== -->
+  <section class="card pane" id="pane-piano">
+    <h2>가상 피아노(키보드 연주·파형·서스테인)</h2>
+    <div class="grid cols-2">
+      <div>
+        <div class="row">
+          <label class="btn">파형
+            <select id="waveSel" class="btn"><option>sine</option><option selected>triangle</option><option>square</option><option>sawtooth</option></select>
+          </label>
+          <label class="btn"><input id="sustain" type="checkbox"> 서스테인</label>
+          <button id="pianoRec" class="btn">연주 기록</button>
+          <button id="pianoPlay" class="btn">기록 재생</button>
+          <button id="pianoClear" class="btn">기록 삭제</button>
+        </div>
+        <div class="piano" id="piano"></div>
+        <small class="muted">PC 키보드: A W S E D F T G Y H U J K …</small>
+      </div>
+      <div>
+        <p class="muted">활용</p>
+        <ul>
+          <li>청음 퀴즈 해설, 화음 구성음 시연</li>
+          <li>스케일·코드 도우미와 연동해 소리 확인</li>
+          <li>간단한 멜로디 기록·재생</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== THEORY ===== -->
+  <section class="card pane" id="pane-theory">
+    <h2>스케일·코드 도우미</h2>
+    <div class="grid cols-2">
+      <div>
+        <div class="row">
+          <label class="btn">조표(키)
+            <select id="keySel" class="btn"></select>
+          </label>
+          <label class="btn">스케일
+            <select id="scaleSel" class="btn">
+              <option value="major">메이저(장)</option>
+              <option value="minor_nat">마이너(자연)</option>
+              <option value="minor_har">마이너(화성)</option>
+              <option value="minor_mel">마이너(가락)</option>
+              <option value="dorian">도리안</option>
+              <option value="mixolydian">믹솔리디안</option>
+            </select>
+          </label>
+          <button id="playScale" class="btn">스케일 재생</button>
+        </div>
+        <p id="scaleOut" class="muted">스케일 음: —</p>
+        <hr style="border-color: color-mix(in oklab, var(--fg) 12%, transparent)">
+        <div class="row">
+          <label class="btn">코드
+            <select id="chordSel" class="btn">
+              <option value="maj">장3화음</option><option value="min">단3화음</option><option value="dim">감3화음</option><option value="aug">증3화음</option>
+              <option value="7">도미넌트7</option><option value="maj7">메이저7</option><option value="min7">마이너7</option>
+            </select>
+          </label>
+          <button id="playChord" class="btn">코드 재생</button>
+        </div>
+        <p id="chordOut" class="muted">코드 음: —</p>
+      </div>
+      <div>
+        <ul>
+          <li>음이름 표기는 # 표준을 사용합니다</li>
+          <li>스케일·코드 재생은 가상 피아노 엔진을 사용합니다</li>
+          <li>수업자료 인쇄 시 현재 화면 구성이 그대로 인쇄됩니다</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== RECORD ===== -->
+  <section class="card pane" id="pane-record">
+    <h2>녹음(WebM) · 다운로드</h2>
+    <div class="row">
+      <button id="recStart" class="btn">녹음 시작</button>
+      <button id="recStop" class="btn">정지</button>
+      <a id="recLink" class="btn" download="recording.webm" style="display:none">다운로드</a>
+    </div>
+    <p class="muted">학교 활동 기록, 학생 수행평가 구간, 간단한 아이디어 스케치 등 녹음에 활용하세요</p>
+    <audio id="recAudio" controls style="width:100%; margin-top:8px"></audio>
+  </section>
+
+  <!-- ===== NOTES ===== -->
+  <section class="card pane" id="pane-notes">
+    <h2>수업메모 / 과제 노트(LocalStorage 저장)</h2>
+    <div class="grid cols-2">
+      <div>
+        <label>제목 <input id="noteTitle" type="text" placeholder="예: 2학년 3반 · 리듬 수업 계획"></label>
+        <label style="margin-top:8px">내용 <textarea id="noteBody" placeholder="수업 목표, 활동, 평가 루브릭 등"></textarea></label>
+        <div class="row" style="margin-top:8px">
+          <button id="noteSave" class="btn">저장</button>
+          <button id="noteNew" class="btn">새 메모</button>
+          <button id="noteDel" class="btn">삭제</button>
+        </div>
+      </div>
+      <div>
+        <label>메모 선택
+          <select id="noteList"></select>
+        </label>
+        <p class="muted">브라우저에만 저장되며, 다른 PC에서는 보이지 않습니다</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="container">© <span id="year"></span> Music Teacher Toolkit — 오픈소스 단일 파일 템플릿</footer>
+
+<script>
+/* ========= 공통 ========= */
+const $ = (s, r=document)=>r.querySelector(s);
+const $$ = (s, r=document)=>Array.from(r.querySelectorAll(s));
+const storage = {
+  get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+  set:(k,v)=>localStorage.setItem(k, JSON.stringify(v))
+};
+const ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+let masterGain = ctx.createGain(); masterGain.gain.value=.2; masterGain.connect(ctx.destination);
+const now = ()=>ctx.currentTime;
+
+/* 테마/탭/인쇄 */
+$('#themeBtn').onclick=()=>{ document.documentElement.classList.toggle('light'); storage.set('theme', document.documentElement.classList.contains('light')?'light':'dark'); };
+if(storage.get('theme','dark')==='light') document.documentElement.classList.add('light');
+$('#printBtn').onclick=()=>window.print();
+$('#year').textContent=new Date().getFullYear();
+$('#tabs').addEventListener('click',e=>{
+  if(!e.target.classList.contains('tab')) return;
+  $$('.tab').forEach(t=>t.classList.remove('active')); e.target.classList.add('active');
+  $$('.pane').forEach(p=>p.classList.remove('active')); $('#pane-'+e.target.dataset.tab).classList.add('active');
+});
+
+/* ========= 마이크 입력 레벨 ========= */
+let micStream, analyser, levelData;
+async function ensureMic(){
+  if(micStream) return;
+  micStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  const src = ctx.createMediaStreamSource(micStream);
+  analyser = ctx.createAnalyser(); analyser.fftSize=1024;
+  src.connect(analyser);
+  levelData = new Uint8Array(analyser.fftSize);
+  requestAnimationFrame(levelLoop);
+}
+function levelLoop(){
+  if(analyser){ analyser.getByteTimeDomainData(levelData);
+    // 레벨 추정: 평균 절대 편차
+    let sum=0; for(let i=0;i<levelData.length;i++) sum+=Math.abs(levelData[i]-128);
+    const level = Math.min(100, (sum/levelData.length)/64*100);
+    $('#inLevel').style.width= level.toFixed(1)+'%';
+  }
+  requestAnimationFrame(levelLoop);
+}
+
+/* ========= 튜너(오토코릴레이션) ========= */
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+function freqToNoteName(f, A4=440){
+  const n = Math.round(12*Math.log2(f/A4))+57; // 69(A4)->57로 옮기면 C=0 기준 아님, 표시만
+  const name = NOTE_NAMES[(n%12+12)%12];
+  const octave = Math.floor(n/12);
+  return name+octave;
+}
+let tunerRAF, tuneBuf, a4Ref=440;
+$('#a4').addEventListener('input', e=>{ a4Ref=+e.target.value; $('#kpiA4').textContent=a4Ref+' Hz'; });
+$('#tunerStart').onclick=async()=>{
+  await ensureMic();
+  tuneBuf = new Float32Array(analyser.fftSize);
+  if(!ctx.running) await ctx.resume();
+  cancelAnimationFrame(tunerRAF);
+  loopTuner();
+};
+$('#tunerStop').onclick=()=>cancelAnimationFrame(tunerRAF);
+function autoCorrelate(buf, sampleRate){
+  // 간단한 AMDF/오토코릴레이션 하이브리드
+  let SIZE = buf.length;
+  let rms=0; for(let i=0;i<SIZE;i++){ const v=buf[i]; rms+=v*v; }
+  rms = Math.sqrt(rms/SIZE);
+  if(rms<0.01) return -1; // 신호가 약함
+  let r1=0, r2=SIZE-1, thres=0.2;
+  for(let i=0;i<SIZE;i++){ if(Math.abs(buf[i])<thres){ r1=i; break; } }
+  for(let i=SIZE-1;i>=0;i--){ if(Math.abs(buf[i])<thres){ r2=i; break; } }
+  buf = buf.slice(r1, r2); SIZE = buf.length;
+  const MAX_S = Math.floor(SIZE/2);
+  let bestOfs=-1, bestCorr=0;
+  for(let ofs=50; ofs<MAX_S; ofs++){ // 저음 한계 ~50
+    let corr=0;
+    for(let i=0;i<MAX_S;i++) corr += buf[i]*buf[i+ofs];
+    if(corr>bestCorr){ bestCorr=corr; bestOfs=ofs; }
+  }
+  if(bestCorr>0){
+    const freq = sampleRate/bestOfs;
+    return freq;
+  }
+  return -1;
+}
+function loopTuner(){
+  const td = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(td);
+  const f = autoCorrelate(td, ctx.sampleRate);
+  if(f>0 && f<1500){
+    const name = freqToNoteName(f, a4Ref);
+    $('#noteName').textContent = name;
+    $('#freqHz').textContent = f.toFixed(2)+' Hz';
+    // 센트
+    const midi = 69 + 12*Math.log2(f/a4Ref);
+    const nearest = Math.round(midi);
+    const cents = Math.floor(100*(midi - nearest));
+    $('#cents').textContent = (cents>=0?'+':'')+cents+' cent';
+    $('#tuneBar').style.width = Math.min(100, 50 + cents).toFixed(1)+'%';
+  }else{
+    $('#noteName').textContent='—'; $('#freqHz').textContent='—'; $('#cents').textContent='—'; $('#tuneBar').style.width='0%';
+  }
+  tunerRAF = requestAnimationFrame(loopTuner);
+}
+
+/* ========= 메트로놈 ========= */
+let bpm=120, beats=4, subdiv=1, metroTimer=null, metroStep=0, tapTimes=[];
+$('#bpm').oninput = e=>{ bpm=+e.target.value; $('#kpiTempo').textContent=bpm; };
+$('#beats').onchange = e=> beats=+e.target.value;
+$('#subdiv').onchange = e=> subdiv=+e.target.value;
+$('#tap').onclick = ()=>{
+  const t=performance.now(); tapTimes.push(t); if(tapTimes.length>8) tapTimes.shift();
+  if(tapTimes.length>=2){ let sum=0; for(let i=1;i<tapTimes.length;i++) sum+=tapTimes[i]-tapTimes[i-1];
+    const avg = sum/(tapTimes.length-1); const calc = Math.max(30, Math.min(240, Math.round(60000/avg)));
+    bpm = calc; $('#bpm').value=bpm; $('#kpiTempo').textContent=bpm;
+  }
+};
+function clickSound(accent=false){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type='square'; o.frequency.value = accent? 1700:1100;
+  g.gain.value = .0001; o.connect(g).connect(masterGain);
+  const t = now(); o.start(t); g.gain.exponentialRampToValueAtTime(.3, t+.001);
+  g.gain.exponentialRampToValueAtTime(.0001, t+.05); o.stop(t+.06);
+}
+function metroTick(){
+  const perBeat = 60/bpm; const perSub = perBeat/subdiv;
+  const beatIndex = Math.floor(metroStep/subdiv)%beats;
+  clickSound(beatIndex===0 && metroStep%subdiv===0);
+  const prog = ((metroStep% (beats*subdiv)) / (beats*subdiv))*100;
+  $('#metroBar').style.width = (prog<1?1:prog)+'%';
+  metroStep++;
+  metroTimer = setTimeout(metroTick, perSub*1000);
+}
+$('#metroStart').onclick=()=>{ if(metroTimer) return; metroStep=0; metroTick(); };
+$('#metroStop').onclick=()=>{ clearTimeout(metroTimer); metroTimer=null; };
+
+/* ========= 가상 피아노 ========= */
+const KEYMAP = "awsedftgyhujk"; // starting A ~
+const PIANO_START_MIDI=57; // A3
+const PIANO_KEYS = 24; // two octaves
+let oscMap=new Map(), sustain=false, waveType='triangle', recOn=false, recLog=[];
+$('#waveSel').onchange=e=>waveType=e.target.value;
+$('#sustain').onchange=e=>sustain=e.target.checked;
+$('#pianoRec').onclick=()=>{recOn=true; recLog=[];};
+$('#pianoPlay').onclick=()=>playRecord();
+$('#pianoClear').onclick=()=>{recOn=false; recLog=[];};
+
+function midiToFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+function makePiano(){
+  const cont = $('#piano'); cont.innerHTML='';
+  for(let i=0;i<PIANO_KEYS;i++){
+    const midi = PIANO_START_MIDI + i;
+    const noteName = NOTE_NAMES[(midi%12+12)%12];
+    const isBlack = noteName.includes('#');
+    const key = document.createElement('div');
+    key.className = 'key'+(isBlack? ' black':'');
+    key.dataset.midi = midi;
+    if(isBlack) key.style.left = ((i + (noteName==='C#'||noteName==='D#'? 0.5 : noteName==='F#'||noteName==='G#'||noteName==='A#'?0.5:0)) * 100/ (PIANO_KEYS))+'%';
+    key.onmousedown=()=>noteOn(midi);
+    key.onmouseup=()=>noteOff(midi);
+    cont.appendChild(key);
+  }
+}
+function noteOn(midi){
+  if(oscMap.has(midi)) return;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=waveType; o.frequency.value=midiToFreq(midi);
+  g.gain.value=.0001; o.connect(g).connect(masterGain);
+  const t=now(); o.start(t); g.gain.exponentialRampToValueAtTime(.3, t+.01);
+  oscMap.set(midi,{o,g});
+  $(`.key[data-midi="${midi}"]`)?.classList.add('active');
+  if(recOn) recLog.push({t:performance.now(), type:'on', midi});
+}
+function noteOff(midi){
+  const h=oscMap.get(midi); if(!h) return;
+  const t=now();
+  if(sustain){ // 서스테인 시 서서히 릴리즈
+    h.g.gain.exponentialRampToValueAtTime(.0001, t+.4);
+    h.o.stop(t+.45);
+  }else{
+    h.g.gain.exponentialRampToValueAtTime(.0001, t+.03);
+    h.o.stop(t+.05);
+  }
+  oscMap.delete(midi);
+  $(`.key[data-midi="${midi}"]`)?.classList.remove('active');
+  if(recOn) recLog.push({t:performance.now(), type:'off', midi});
+}
+document.addEventListener('keydown',e=>{
+  const idx = KEYMAP.indexOf(e.key.toLowerCase()); if(idx>-1) noteOn(PIANO_START_MIDI+idx);
+});
+document.addEventListener('keyup',e=>{
+  const idx = KEYMAP.indexOf(e.key.toLowerCase()); if(idx>-1) noteOff(PIANO_START_MIDI+idx);
+});
+function playRecord(){
+  if(recLog.length===0) return;
+  const base = recLog[0].t;
+  for(const ev of recLog){
+    const delay = (ev.t - base)/1000;
+    setTimeout(()=> ev.type==='on'? noteOn(ev.midi) : noteOff(ev.midi), delay*1000);
+  }
+}
+makePiano();
+
+/* ========= 스케일/코드 ========= */
+const KEYS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+KEYS.forEach(k=>{ const o=document.createElement('option'); o.textContent=k; $('#keySel').appendChild(o); });
+const SCALE_STEPS = {
+  major:[0,2,4,5,7,9,11,12],
+  minor_nat:[0,2,3,5,7,8,10,12],
+  minor_har:[0,2,3,5,7,8,11,12],
+  minor_mel:[0,2,3,5,7,9,11,12],
+  dorian:[0,2,3,5,7,9,10,12],
+  mixolydian:[0,2,4,5,7,9,10,12]
+};
+const CHORDS = {
+  maj:[0,4,7], min:[0,3,7], dim:[0,3,6], aug:[0,4,8],
+  "7":[0,4,7,10], maj7:[0,4,7,11], min7:[0,3,7,10]
+};
+function keyIndex(k){ return KEYS.indexOf(k); }
+function stepNotes(root, steps){ return steps.map(s=> KEYS[(keyIndex(root)+s)%12]); }
+$('#playScale').onclick=()=>{
+  const k=$('#keySel').value, s=$('#scaleSel').value;
+  const notes = stepNotes(k, SCALE_STEPS[s]);
+  $('#scaleOut').textContent = '스케일 음: ' + notes.join(' ');
+  // 재생
+  let start=now();
+  notes.forEach((n,i)=>{ const m=60 + ((keyIndex(n)-keyIndex('C')+12)%12); setTimeout(()=>{ noteOn(m); setTimeout(()=>noteOff(m), 350); }, i*380); start+=.38; });
+};
+$('#playChord').onclick=()=>{
+  const k=$('#keySel').value, c=$('#chordSel').value;
+  const notes = stepNotes(k, CHORDS[c]);
+  $('#chordOut').textContent='코드 음: '+notes.join(' ');
+  const startMidi = 60; // C4
+  notes.forEach((n,i)=>{ const m = startMidi + ((keyIndex(n)-keyIndex('C')+12)%12); noteOn(m); setTimeout(()=>noteOff(m), 700); });
+};
+
+/* ========= 청음 퀴즈 ========= */
+let earAns='', earCorrect=0, earTotal=0;
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+function playInterval(){
+  const roots=[60,62,64,65,67]; // C D E F G
+  const intervals_easy=[0,2,4,5,7,9,11,12];
+  const intervals_norm=[0,1,2,3,4,5,6,7,8,9,10,11,12];
+  const intervals_hard=[0,1,2,3,4,5,6,7,8,9,10,11,12,15];
+  const lvl=$('#earLevel').value;
+  const pool = lvl==='easy'? intervals_easy : (lvl==='norm'? intervals_norm : intervals_hard);
+  const root = rand(roots); const iv = rand(pool);
+  const isUp = Math.random()>.5; const second = root + (isUp? iv:-iv);
+  const names = ["완1","단2","장2","단3","장3","완4","증4/감5","완5","단6","장6","단7","장7","완8","장10"];
+  const ivName = names[[0,1,2,3,4,5,6,7,8,9,10,11,12,14].indexOf(iv)] || (iv+'반음');
+  earAns = `간격: ${isUp?'상행':'하행'} ${ivName}`;
+  // 재생(도미넌트 톤)
+  noteOn(root); setTimeout(()=>{ noteOff(root); noteOn(second); setTimeout(()=>noteOff(second), 500); }, 600);
+}
+function playChordQ(){
+  const roots=[48,50,52,53,55]; const types=Object.keys(CHORDS);
+  const root=rand(roots), typ=rand(types);
+  earAns = '코드: '+typ;
+  const steps=CHORDS[typ];
+  steps.forEach((st)=>{ const m=root+st; noteOn(m); setTimeout(()=>noteOff(m), 900); });
+}
+function playScaleQ(){
+  const keys=KEYS, sc=Object.keys(SCALE_STEPS), k=rand(keys), s=rand(sc);
+  earAns = `스케일: ${k} ${s}`;
+  const notes = stepNotes(k, SCALE_STEPS[s]);
+  notes.forEach((n,i)=>{ const m=60 + ((keyIndex(n)-keyIndex('C')+12)%12); setTimeout(()=>{ noteOn(m); setTimeout(()=>noteOff(m), 300); }, i*320); });
+}
+$('#earPlay').onclick=()=>{
+  if($('#earMode').value==='interval') playInterval();
+  else if($('#earMode').value==='chord') playChordQ();
+  else playScaleQ();
+};
+$('#earReveal').onclick=()=> $('#earResult').textContent = '정답: '+earAns;
+$('#earCheck').onclick=()=>{
+  earTotal++; const ok = ($('#earAnswer').value.trim()||'').toLowerCase();
+  const truth = earAns.toLowerCase();
+  const isCorrect = ok && truth.includes(ok.split(' ')[0]);
+  if(isCorrect) earCorrect++;
+  $('#kpiScore').textContent = `${earCorrect}/${earTotal}`;
+  $('#earResult').textContent = (isCorrect? '정답':'오답') + ` — 정답: ${earAns}`;
+  $('#earAnswer').value='';
+};
+
+/* ========= 리듬 트레이너 ========= */
+let ryReq, rySch=[], ryHits=[], ryOn=false, ryStartTime=0, ryBpm=80;
+const ryCanvas = $('#ryCanvas'); const ryCtx = ryCanvas.getContext('2d');
+const DUR = { q:1, e:.5, t:1/3, s:.25 };
+function buildPattern(str){ // "q e e q e e"
+  const toks=str.split(' ').filter(Boolean);
+  let t=0; const arr=[];
+  for(const tk of toks){ arr.push({t, d:DUR[tk]||.5, type:tk}); t += DUR[tk]||.5; }
+  return {notes:arr, total:t};
+}
+let ryPat = buildPattern($('#ryPattern').value);
+$('#ryPattern').onchange=e=>{ ryPat = buildPattern(e.target.value); drawRy(); };
+$('#ryBpm').oninput=e=> ryBpm=+e.target.value;
+function ryTimeToX(t){ const px = (t/ryPat.total)* (ryCanvas.width-40) + 20; return px; }
+
+async function startRhythm(){
+  await ensureMic();
+  if(!ctx.running) await ctx.resume();
+  ryOn=true; ryHits=[]; ryStartTime = performance.now();
+  analyseClap(); drawRy();
+}
+function stopRhythm(){ ryOn=false; cancelAnimationFrame(ryReq); drawRy(); }
+$('#ryStart').onclick=startRhythm; $('#ryStop').onclick=stopRhythm;
+
+function drawRy(){
+  ryCtx.clearRect(0,0,ryCanvas.width, ryCanvas.height);
+  ryCtx.fillStyle = 'rgba(255,255,255,.06)';
+  ryCtx.fillRect(0,0,ryCanvas.width, ryCanvas.height);
+  // ideal marks
+  ryCtx.strokeStyle = '#0ea5e9'; ryCtx.lineWidth=2;
+  ryCtx.beginPath();
+  for(const n of ryPat.notes){
+    const x = ryTimeToX(n.t);
+    ryCtx.moveTo(x, 20); ryCtx.lineTo(x, 120);
+  }
+  ryCtx.stroke();
+  // hits
+  ryCtx.fillStyle = '#22c55e';
+  for(const h of ryHits){
+    const x = ryTimeToX(h.t);
+    ryCtx.beginPath(); ryCtx.arc(x, 80, 6, 0, Math.PI*2); ryCtx.fill();
+  }
+  // progress
+  if(ryOn){
+    const elapsed = (performance.now()-ryStartTime)/1000;
+    const x = ryTimeToX((elapsed*ryBpm/60));
+    ryCtx.strokeStyle='#fff'; ryCtx.beginPath(); ryCtx.moveTo(x,10); ryCtx.lineTo(x,130); ryCtx.stroke();
+  }
+  // score
+  const tol = 0.06; // 60ms
+  let hit=0;
+  for(const n of ryPat.notes){
+    if(ryHits.find(h=>Math.abs(h.t - n.t) <= tol)) hit++;
+  }
+  $('#ryScore').textContent = `정확도: ${hit}/${ryPat.notes.length} (±${Math.round(tol*1000)}ms)`;
+}
+function analyseClap(){
+  if(!ryOn || !analyser){ drawRy(); return; }
+  const td = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(td);
+  // 간단한 박수 감지: 임계치 통과 상승엣지
+  let peak=0; for(let i=0;i<td.length;i++) peak = Math.max(peak, Math.abs(td[i]));
+  const elapsed = (performance.now()-ryStartTime)/1000;
+  const beatTime = elapsed * ryBpm/60; // 패턴 단위
+  if(peak>0.35){ // clap threshold
+    ryHits.push({t:beatTime});
+    // 디바운스
+    ryStartTime += 120; // 약간의 이동으로 중복 방지(거친 방법)
+  }
+  ryReq = requestAnimationFrame(analyseClap);
+  drawRy();
+}
+
+/* ========= 녹음 ========= */
+let mediaRec, recChunks=[];
+$('#recStart').onclick=async()=>{
+  await ensureMic();
+  const stream = micStream;
+  mediaRec = new MediaRecorder(stream);
+  mediaRec.ondataavailable = e=>{ if(e.data.size>0) recChunks.push(e.data); };
+  mediaRec.onstop = ()=>{
+    const blob = new Blob(recChunks, {type:'audio/webm'}); recChunks=[];
+    const url = URL.createObjectURL(blob);
+    $('#recAudio').src = url;
+    const a=$('#recLink'); a.href=url; a.style.display='inline-block';
+  };
+  mediaRec.start();
+};
+$('#recStop').onclick=()=> mediaRec && mediaRec.stop();
+
+/* ========= 메모 ========= */
+function refreshNotes(){
+  const list = storage.get('notes', []);
+  const sel = $('#noteList'); sel.innerHTML='';
+  list.forEach((n,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=n.title || ('메모 '+(i+1)); sel.appendChild(o); });
+}
+$('#noteSave').onclick=()=>{
+  const list = storage.get('notes', []);
+  const sel = $('#noteList');
+  const item = {title: $('#noteTitle').value, body: $('#noteBody').value, ts: Date.now()};
+  if(sel.value===''){ list.push(item); } else { list[+sel.value]=item; }
+  storage.set('notes', list); refreshNotes();
+};
+$('#noteNew').onclick=()=>{ $('#noteTitle').value=''; $('#noteBody').value=''; $('#noteList').value=''; };
+$('#noteDel').onclick=()=>{
+  const list = storage.get('notes', []);
+  const idx = +$('#noteList').value; if(isNaN(idx)) return;
+  list.splice(idx,1); storage.set('notes', list); refreshNotes(); $('#noteNew').click();
+};
+$('#noteList').onchange = (e)=>{
+  const list=storage.get('notes', []); const idx=+e.target.value; if(isNaN(idx)) return;
+  const it=list[idx]; $('#noteTitle').value=it.title||''; $('#noteBody').value=it.body||'';
+};
+refreshNotes();
+</script>
+</body>
+</html>
